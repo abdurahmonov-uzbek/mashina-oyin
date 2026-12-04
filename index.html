@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Машина ўйини</title>
+<style>
+:root{--bg:#f2efe8;--ink:#1d1d1b;--road:#3a3a38;--line:#e8e4da}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141412;--ink:#f2efe8;--road:#2b2b29;--line:#8a867c}}
+:root[data-theme="dark"]{--bg:#141412;--ink:#f2efe8;--road:#2b2b29;--line:#8a867c}
+html,body{height:100%;margin:0}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation}
+canvas{max-width:100%;max-height:78vh;border-radius:12px;touch-action:none}
+p{margin:10px 16px 0;font-size:15px;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c" width="300" height="500"></canvas>
+<p>Экраннинг чап ёки ўнг томонини босинг</p>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const LANES=[60,150,240];
+let lane=1,score=0,best=0,enemies=[],speed=4,t=0,over=false,off=0;
+try{best=+localStorage.getItem('best')||0}catch(e){}
+function reset(){lane=1;score=0;enemies=[];speed=4;t=0;over=false;loop()}
+c.addEventListener('pointerdown',e=>{
+  if(over){reset();return}
+  const r=c.getBoundingClientRect();
+  lane=e.clientX<r.left+r.width/2?Math.max(0,lane-1):Math.min(2,lane+1);
+});
+function car(cx,y,col){
+  x.fillStyle=col;x.beginPath();x.roundRect(cx-20,y,40,70,8);x.fill();
+  x.fillStyle='rgba(255,255,255,.55)';x.fillRect(cx-14,y+14,28,12);
+}
+function sendScore(s){try{if(s>best){best=s;localStorage.setItem('best',s)}}catch(e){}}
+function loop(){
+  t++;off=(off+speed)%40;
+  if(t%50===0)enemies.push({l:Math.floor(Math.random()*3),y:-70});
+  enemies.forEach(e=>e.y+=speed);
+  enemies=enemies.filter(e=>{if(e.y>500){score++;if(score%5===0)speed+=0.5;return false}return true});
+  x.fillStyle=css('--road');x.fillRect(0,0,300,500);
+  x.fillStyle=css('--line');
+  for(let i=-1;i<13;i++){x.fillRect(105,i*40+off,4,22);x.fillRect(195,i*40+off,4,22)}
+  enemies.forEach(e=>car(LANES[e.l],e.y,'#d6453d'));
+  car(LANES[lane],400,'#f0a020');
+  x.fillStyle='#fff';x.font='bold 20px system-ui';x.textAlign='left';
+  x.fillText('Очко: '+score,12,28);
+  x.textAlign='right';x.fillText('Рекорд: '+best,288,28);
+  if(enemies.some(e=>e.l===lane&&e.y>330&&e.y<470)){
+    over=true;sendScore(score);
+    x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,200,300,100);
+    x.fillStyle='#fff';x.textAlign='center';
+    x.fillText('Тугади: '+score+' очко',150,245);
+    x.font='16px system-ui';x.fillText('Қайта бошлаш учун босинг',150,275);
+    return;
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
